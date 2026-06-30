@@ -41,6 +41,11 @@ nco --help
 `nco init` 创建独立服务或模块化产品后端。`nco create` 为现有项目创建扩展模块。
 迁移和 schema 命令依赖 Atlas。
 
+生成项目只包含参数选择的 ncore 模块。`--with-tracing` 会加入
+`github.com/ncobase/ncore/logging/tracing` 并生成顶层 `tracing:` 配置。存储参数会加入
+`github.com/ncobase/ncore/oss`、`github.com/ncobase/ncore/ctxutil/storage` 和选中的 provider
+模块，例如 `github.com/ncobase/ncore/oss/s3`。
+
 ## `nco init`
 
 创建应用。默认类型为 `service`；使用 `--type modular` 创建带 `core`、`biz`、
@@ -75,6 +80,7 @@ nco init product --type modular --db postgres --use-redis --use-meilisearch --wi
 | `-p, --path` | 输出路径 |
 | `-m, --module` | Go 模块名 |
 | `--dry-run` | 只输出生成计划，不写入文件 |
+| `--skip-post` | 跳过生成后的 `go mod tidy` 和代码生成 |
 | `--output` | 输出格式：`text`、`json` |
 
 ### 示例
@@ -119,6 +125,7 @@ nco create core auth --use-ent --with-test
 | `-m, --module` | Go 模块名 |
 | `--group` | 可选领域分组 |
 | `--dry-run` | 只输出生成计划，不写入文件 |
+| `--skip-post` | 跳过生成后的 `go mod tidy` 和代码生成 |
 | `--output` | 输出格式：`text`、`json` |
 
 ### 示例

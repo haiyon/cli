@@ -29,6 +29,7 @@ type Options struct {
 	Group       string
 	Standalone  bool
 	DryRun      bool
+	SkipPost    bool
 
 	DBDriver      string
 	UseRedis      bool
@@ -73,7 +74,7 @@ func Generate(opts *Options) (*Result, error) {
 		return nil, err
 	}
 
-	if needsGoModule(opts) {
+	if needsGoModule(opts) && !opts.SkipPost {
 		if err := runGoModuleOperations(plan.BasePath, opts); err != nil {
 			return nil, err
 		}
@@ -241,14 +242,16 @@ func buildCmdRenderPlan(data *templates.Data) (*renderPlan, error) {
 	files := map[string]string{
 		"cmd/main.go":                             templates.CmdMainTemplate(data),
 		"internal/server/server.go":               templates.ServerTemplate(data.PackagePath),
-		"internal/server/http.go":                 templates.ServerHTTPTemplate(data.PackagePath),
+		"internal/server/http.go":                 templates.ServerHTTPTemplate(data.PackagePath, data.WithTracing),
 		"internal/server/exts.go":                 templates.ServerExtsTemplate(data.PackagePath),
 		"internal/middleware/cors.go":             templates.MiddlewareCORSTemplate(),
 		"internal/middleware/security_headers.go": templates.MiddlewareSecurityHeadersTemplate(),
-		"internal/middleware/trace.go":            templates.MiddlewareTraceTemplate(),
 		"internal/middleware/logger.go":           templates.MiddlewareLoggerTemplate(),
 		"internal/middleware/client_info.go":      templates.MiddlewareClientInfoTemplate(),
 		"internal/version/version.go":             templates.VersionTemplate(),
+	}
+	if data.WithTracing {
+		files["internal/middleware/trace.go"] = templates.MiddlewareTraceTemplate()
 	}
 
 	for filePath, tmpl := range files {

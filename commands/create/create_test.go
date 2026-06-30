@@ -63,7 +63,7 @@ func TestNewCommand_HasExpectedSubcommandsAndFlags(t *testing.T) {
 		"use-redis", "use-elastic", "use-opensearch", "use-meilisearch",
 		"use-kafka", "use-rabbitmq", "use-s3", "use-minio", "use-aliyun",
 		"with-grpc", "with-tracing", "with-test", "with-cmd", "group",
-		"dry-run", "output",
+		"dry-run", "skip-post", "output",
 	}
 
 	for _, flagName := range requiredFlags {
@@ -80,7 +80,7 @@ func TestCreateSubcommandsHaveGenerationFlags(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to find %s subcommand: %v", name, err)
 		}
-		for _, flagName := range []string{"path", "module", "with-cmd", "group", "dry-run", "output"} {
+		for _, flagName := range []string{"path", "module", "with-cmd", "group", "dry-run", "skip-post", "output"} {
 			if sub.Flags().Lookup(flagName) == nil {
 				t.Fatalf("expected %s subcommand to include flag %q", name, flagName)
 			}

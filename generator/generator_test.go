@@ -118,9 +118,86 @@ func TestGenerateModularDryRunBuildsProductPlan(t *testing.T) {
 	}
 }
 
+func TestGenerateServiceDryRunKeepsDependenciesScoped(t *testing.T) {
+	tmpDir := t.TempDir()
+	opts := DefaultOptions()
+	opts.Name = "api"
+	opts.Type = "direct"
+	opts.Standalone = true
+	opts.OutputPath = tmpDir
+	opts.DryRun = true
+
+	result, err := Generate(opts)
+	if err != nil {
+		t.Fatalf("service dry-run generation failed: %v", err)
+	}
+
+	for _, unexpected := range []string{
+		"internal/server/exts.go",
+		"features/storage.go",
+	} {
+		if containsString(result.Plan.Files, unexpected) {
+			t.Fatalf("service plan must not include %q: %#v", unexpected, result.Plan.Files)
+		}
+	}
+
+	for _, unexpected := range []string{
+		"github.com/ncobase/ncore/extension",
+		"github.com/ncobase/ncore/security",
+		"github.com/ncobase/ncore/logging/tracing",
+		"github.com/prometheus/client_golang",
+	} {
+		if hasModuleRequirement(result.Plan.ModuleRequirements, unexpected) {
+			t.Fatalf("service plan must not require %q: %#v", unexpected, result.Plan.ModuleRequirements)
+		}
+	}
+}
+
+func TestGenerateTracingAndStorageAddExplicitModules(t *testing.T) {
+	tmpDir := t.TempDir()
+	opts := DefaultOptions()
+	opts.Name = "files"
+	opts.Type = "direct"
+	opts.Standalone = true
+	opts.OutputPath = tmpDir
+	opts.WithTracing = true
+	opts.UseS3Storage = true
+	opts.DryRun = true
+
+	result, err := Generate(opts)
+	if err != nil {
+		t.Fatalf("storage dry-run generation failed: %v", err)
+	}
+
+	if !containsString(result.Plan.Files, "features/storage.go") {
+		t.Fatalf("storage plan must include features/storage.go: %#v", result.Plan.Files)
+	}
+
+	for _, expected := range []string{
+		"github.com/ncobase/ncore/ctxutil/storage",
+		"github.com/ncobase/ncore/logging/tracing",
+		"github.com/ncobase/ncore/oss",
+		"github.com/ncobase/ncore/oss/s3",
+		"go.opentelemetry.io/otel",
+	} {
+		if !hasModuleRequirement(result.Plan.ModuleRequirements, expected) {
+			t.Fatalf("expected module requirement %q in %#v", expected, result.Plan.ModuleRequirements)
+		}
+	}
+}
+
 func containsString(values []string, expected string) bool {
 	for _, value := range values {
 		if value == expected {
+			return true
+		}
+	}
+	return false
+}
+
+func hasModuleRequirement(requirements []ModuleRequirement, expected string) bool {
+	for _, requirement := range requirements {
+		if requirement.Module == expected {
 			return true
 		}
 	}

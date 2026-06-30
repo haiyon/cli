@@ -26,6 +26,9 @@ func buildModularRenderPlan(data *templates.Data) (*renderPlan, error) {
 		"migrations",
 		"tests",
 	)
+	if usesStorage(data) {
+		plan.addDir("features")
+	}
 
 	renderRegistryFile := func(name, path string, renderFunc func(*TemplateData) (string, error)) error {
 		content, err := renderFunc(tmplData)
@@ -64,13 +67,18 @@ func buildModularRenderPlan(data *templates.Data) (*renderPlan, error) {
 	}
 
 	plan.addFile("internal/server/server.go", templates.ServerTemplate(data.PackagePath))
-	plan.addFile("internal/server/http.go", templates.ModularServerHTTPTemplate(data.PackagePath))
+	plan.addFile("internal/server/http.go", templates.ModularServerHTTPTemplate(data.PackagePath, data.WithTracing))
 	plan.addFile("internal/server/exts.go", templates.ServerExtsTemplate(data.PackagePath))
 	plan.addFile("core/doc.go", templates.PackageDocTemplate("core", "contains foundational product modules"))
 	plan.addFile("biz/doc.go", templates.PackageDocTemplate("biz", "contains product business modules"))
 	plan.addFile("plugin/doc.go", templates.PackageDocTemplate("plugin", "contains optional integration modules"))
 	plan.addFile("docs/README.md", templates.DocsReadmeTemplate())
 	plan.addFile("migrations/README.md", templates.MigrationReadmeTemplate())
+	if usesStorage(data) {
+		if err := renderRegistryFile("storage feature", "features/storage.go", registry.RenderStorageFeature); err != nil {
+			return nil, err
+		}
+	}
 
 	if err := renderRegistryFile("CORS middleware", "internal/middleware/cors.go", registry.RenderMiddlewareCORS); err != nil {
 		return nil, err

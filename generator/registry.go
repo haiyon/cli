@@ -73,7 +73,7 @@ func (r *Registry) RenderConfig(data *TemplateData) (string, error) {
 
 // RenderServer renders the server.go template
 func (r *Registry) RenderServer(data *TemplateData) (string, error) {
-	return r.loader.Render("server/server-ext.go", data)
+	return r.loader.Render("server/server.go", data)
 }
 
 // RenderServerExts renders the exts.go template
@@ -176,6 +176,11 @@ func (r *Registry) RenderConfigYaml(data *TemplateData) (string, error) {
 // RenderGenerate renders the generate.go template for Ent
 func (r *Registry) RenderGenerate(data *TemplateData) (string, error) {
 	return r.loader.Render("base/generate.go", data)
+}
+
+// RenderStorageFeature renders the storage helper feature.
+func (r *Registry) RenderStorageFeature(data *TemplateData) (string, error) {
+	return r.loader.Render("features/storage.go", data)
 }
 
 // RenderMiddlewareCORS renders the CORS middleware template

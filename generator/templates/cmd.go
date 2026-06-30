@@ -26,6 +26,56 @@ func CmdMainTemplate(d *Data) string {
 	if d.UseRabbitMQ {
 		imports += "\t_ \"github.com/ncobase/ncore/data/rabbitmq\"\n"
 	}
+	if d.UseS3Storage {
+		imports += "\t_ \"github.com/ncobase/ncore/oss/s3\"\n"
+	}
+	if d.UseMinio {
+		imports += "\t_ \"github.com/ncobase/ncore/oss/minio\"\n"
+	}
+	if d.UseAliyun {
+		imports += "\t_ \"github.com/ncobase/ncore/oss/aliyun\"\n"
+	}
+
+	tracingImport := ""
+	initTracerCall := ""
+	tracerFunc := ""
+	if d.WithTracing {
+		tracingImport = "\t\"github.com/ncobase/ncore/logging/tracing\"\n"
+		initTracerCall = "\n\tinitTracer(conf, appName)\n"
+		tracerFunc = `
+// initTracer initializes OpenTelemetry tracing.
+func initTracer(conf *config.Config, appName string) {
+	if conf.Tracing != nil && conf.Tracing.Endpoint != "" {
+		err := tracing.NewTracer(&tracing.TracerOption{
+			URL:                conf.Tracing.Endpoint,
+			Name:               appName,
+			Version:            version.Version,
+			Branch:             version.Branch,
+			Revision:           version.Revision,
+			Environment:        conf.Environment,
+			SamplingRate:       conf.Tracing.SamplingRate,
+			MaxAttributes:      conf.Tracing.MaxAttributes,
+			MaxAttributeLength: conf.Tracing.MaxAttributeLength,
+			MaxEventsPerSpan:   conf.Tracing.MaxEventsPerSpan,
+			MaxLinksPerSpan:    conf.Tracing.MaxLinksPerSpan,
+			MaxQueueSize:       conf.Tracing.MaxQueueSize,
+			BatchTimeout:       conf.Tracing.BatchTimeout,
+			ExportTimeout:      conf.Tracing.ExportTimeout,
+			MaxExportBatchSize: conf.Tracing.MaxExportBatchSize,
+			TLSEnabled:         conf.Tracing.TLSEnabled,
+			InsecureSkipVerify: conf.Tracing.InsecureSkipVerify,
+			TLSCertFile:        conf.Tracing.TLSCertFile,
+			TLSKeyFile:         conf.Tracing.TLSKeyFile,
+			TLSCAFile:          conf.Tracing.TLSCAFile,
+			Headers:            conf.Tracing.Headers,
+		})
+		if err != nil {
+			logger.Errorf(context.Background(), "tracer.Init: %s", err)
+		}
+	}
+}
+`
+	}
 
 	return fmt.Sprintf(`package main
 
@@ -47,8 +97,7 @@ import (
 
 	"github.com/ncobase/ncore/config"
 	"github.com/ncobase/ncore/logging/logger"
-	"github.com/ncobase/ncore/logging/observes"
-
+%s
 %s)
 
 const (
@@ -63,10 +112,7 @@ func main() {
 	logger.SetVersion(version.GetVersionInfo().Version)
 
 	appName := strings.ToLower(conf.AppName)
-
-	initTracer(conf, appName)
-
-	initSentry(conf, appName)
+%s
 
 	cleanupLogger := initializeLogger(conf)
 	defer cleanupLogger()
@@ -164,42 +210,7 @@ func loadConfig() *config.Config {
 	}
 	return conf
 }
-
-// initTracer initializes the tracer
-func initTracer(conf *config.Config, appName string) {
-	if conf.Observes != nil && conf.Observes.Tracer != nil && conf.Observes.Tracer.Endpoint != "" {
-		err := observes.NewTracer(&observes.TracerOption{
-			URL:                conf.Observes.Tracer.Endpoint,
-			Name:               strings.ToLower(conf.AppName),
-			Version:            version.Version,
-			Branch:             version.Branch,
-			Revision:           version.Revision,
-			Environment:        conf.Environment,
-			SamplingRate:       1.0,
-			MaxAttributes:      100,
-			BatchTimeout:       5 * time.Second,
-			ExportTimeout:      30 * time.Second,
-			MaxExportBatchSize: 512,
-		})
-		if err != nil {
-			logger.Errorf(context.Background(), "tracer.Init: %%s", err)
-		}
-	}
-}
-
-// initSentry initializes the sentry
-func initSentry(conf *config.Config, appName string) {
-	if conf.Observes != nil && conf.Observes.Sentry != nil && conf.Observes.Sentry.Endpoint != "" {
-		if err := observes.NewSentry(&observes.SentryOptions{
-			Dsn:         conf.Observes.Sentry.Endpoint,
-			Name:        appName,
-			Release:     version.Version,
-			Environment: conf.Environment,
-		}); err != nil {
-			logger.Errorf(context.Background(), "sentry.Init: %%s", err)
-		}
-	}
-}
+%s
 
 // initializeLogger initializes the logger
 func initializeLogger(conf *config.Config) func() {
@@ -240,5 +251,5 @@ func gracefulShutdown(srv *http.Server, errChan chan error) error {
 		return nil
 	}
 }
-`, d.PackagePath, d.PackagePath, imports)
+`, d.PackagePath, d.PackagePath, tracingImport, imports, initTracerCall, tracerFunc)
 }

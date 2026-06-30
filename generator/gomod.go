@@ -13,10 +13,12 @@ import (
 
 func buildModuleRequirements(opts *Options) map[string]string {
 	requirements := map[string]string{
-		"github.com/gin-gonic/gin":            version.GinVersion,
-		"github.com/google/uuid":              version.UUIDVersion,
-		"github.com/prometheus/client_golang": version.PrometheusVersion,
-		"github.com/sirupsen/logrus":          version.LogrusVersion,
+		"github.com/gin-gonic/gin":   version.GinVersion,
+		"github.com/google/uuid":     version.UUIDVersion,
+		"github.com/sirupsen/logrus": version.LogrusVersion,
+	}
+	addNcore := func(module string) {
+		requirements[module] = version.NcoreVersion(module)
 	}
 
 	if opts.UseMongo {
@@ -33,8 +35,26 @@ func buildModuleRequirements(opts *Options) map[string]string {
 		requirements["github.com/stretchr/testify"] = "v1.11.1"
 	}
 
-	for _, dep := range version.GetNcoreDeps() {
-		requirements[dep] = version.NcoreVersion(dep)
+	addNcore("github.com/ncobase/ncore/config")
+	addNcore("github.com/ncobase/ncore/ctxutil")
+	addNcore("github.com/ncobase/ncore/ecode")
+	addNcore("github.com/ncobase/ncore/logging")
+	addNcore("github.com/ncobase/ncore/net")
+
+	if opts.WithTracing {
+		addNcore("github.com/ncobase/ncore/consts")
+		addNcore("github.com/ncobase/ncore/logging/tracing")
+		requirements["go.opentelemetry.io/otel"] = version.OtelVersion
+	}
+
+	generatesDataLayer := !opts.Standalone || opts.ProjectType != ProjectTypeModular
+	if generatesDataLayer {
+		addNcore("github.com/ncobase/ncore/data")
+	}
+
+	if opts.ProjectType == ProjectTypeModular || (!opts.Standalone && opts.WithCmd) {
+		addNcore("github.com/ncobase/ncore/extension")
+		addNcore("github.com/ncobase/ncore/security")
 	}
 	if opts.DBDriver != "" && opts.DBDriver != "none" {
 		requirements["github.com/ncobase/ncore/data/"+opts.DBDriver] = version.NcoreVersion("github.com/ncobase/ncore/data/" + opts.DBDriver)
@@ -58,7 +78,17 @@ func buildModuleRequirements(opts *Options) map[string]string {
 		requirements["github.com/ncobase/ncore/data/rabbitmq"] = version.NcoreVersion("github.com/ncobase/ncore/data/rabbitmq")
 	}
 	if opts.UseS3Storage || opts.UseMinio || opts.UseAliyun {
-		requirements["github.com/ncobase/ncore/oss"] = version.NcoreVersion("github.com/ncobase/ncore/oss")
+		addNcore("github.com/ncobase/ncore/ctxutil/storage")
+		addNcore("github.com/ncobase/ncore/oss")
+	}
+	if opts.UseS3Storage {
+		addNcore("github.com/ncobase/ncore/oss/s3")
+	}
+	if opts.UseMinio {
+		addNcore("github.com/ncobase/ncore/oss/minio")
+	}
+	if opts.UseAliyun {
+		addNcore("github.com/ncobase/ncore/oss/aliyun")
 	}
 
 	return requirements

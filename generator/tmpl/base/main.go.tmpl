@@ -17,7 +17,9 @@ import (
 	"{{ .PackagePath }}/internal/version"
 	"github.com/ncobase/ncore/config"
 	"github.com/ncobase/ncore/logging/logger"
-	"github.com/ncobase/ncore/logging/observes"
+{{- if .WithTracing }}
+	"github.com/ncobase/ncore/logging/tracing"
+{{- end }}
 {{- if .DBDriver }}
 	_ "github.com/ncobase/ncore/data/{{ .DBDriver }}"
 {{- end }}
@@ -39,6 +41,15 @@ import (
 {{- if .UseRabbitMQ }}
 	_ "github.com/ncobase/ncore/data/rabbitmq"
 {{- end }}
+{{- if .UseS3Storage }}
+	_ "github.com/ncobase/ncore/oss/s3"
+{{- end }}
+{{- if .UseMinio }}
+	_ "github.com/ncobase/ncore/oss/minio"
+{{- end }}
+{{- if .UseAliyun }}
+	_ "github.com/ncobase/ncore/oss/aliyun"
+{{- end }}
 )
 
 const (
@@ -57,7 +68,6 @@ func main() {
 {{- if .WithTracing }}
 	initTracer(conf, appName)
 {{- end }}
-	initSentry(conf, appName)
 
 	cleanupLogger := initializeLogger(conf)
 	defer cleanupLogger()
@@ -193,32 +203,32 @@ func gracefulShutdown(srv *http.Server{{- if .WithGRPC }}, grpcServer *server.GR
 {{- if .WithTracing }}
 
 func initTracer(conf *config.Config, appName string) {
-	if conf.Observes == nil || conf.Observes.Tracer == nil {
+	if conf.Tracing == nil || conf.Tracing.Endpoint == "" {
 		return
 	}
-	opt := &observes.TracerOption{
-		URL:         conf.Observes.Tracer.Endpoint,
-		Name:        appName,
-		Version:     version.GetVersionInfo().Version,
-		Environment: conf.Environment,
+	opt := &tracing.TracerOption{
+		URL:                conf.Tracing.Endpoint,
+		Name:               appName,
+		Version:            version.GetVersionInfo().Version,
+		Environment:        conf.Environment,
+		SamplingRate:       conf.Tracing.SamplingRate,
+		MaxAttributes:      conf.Tracing.MaxAttributes,
+		MaxAttributeLength: conf.Tracing.MaxAttributeLength,
+		MaxEventsPerSpan:   conf.Tracing.MaxEventsPerSpan,
+		MaxLinksPerSpan:    conf.Tracing.MaxLinksPerSpan,
+		MaxQueueSize:       conf.Tracing.MaxQueueSize,
+		BatchTimeout:       conf.Tracing.BatchTimeout,
+		ExportTimeout:      conf.Tracing.ExportTimeout,
+		MaxExportBatchSize: conf.Tracing.MaxExportBatchSize,
+		TLSEnabled:         conf.Tracing.TLSEnabled,
+		InsecureSkipVerify: conf.Tracing.InsecureSkipVerify,
+		TLSCertFile:        conf.Tracing.TLSCertFile,
+		TLSKeyFile:         conf.Tracing.TLSKeyFile,
+		TLSCAFile:          conf.Tracing.TLSCAFile,
+		Headers:            conf.Tracing.Headers,
 	}
-	if err := observes.NewTracer(opt); err != nil {
+	if err := tracing.NewTracer(opt); err != nil {
 		logger.Fatalf(context.Background(), "Failed to initialize tracer: %+v", err)
 	}
 }
 {{- end }}
-
-func initSentry(conf *config.Config, appName string) {
-	if conf.Observes == nil || conf.Observes.Sentry == nil || conf.Observes.Sentry.Endpoint == "" {
-		return
-	}
-	opt := &observes.SentryOptions{
-		Dsn:         conf.Observes.Sentry.Endpoint,
-		Name:        appName,
-		Release:     version.GetVersionInfo().Version,
-		Environment: conf.Environment,
-	}
-	if err := observes.NewSentry(opt); err != nil {
-		logger.Fatalf(context.Background(), "Failed to initialize sentry: %+v", err)
-	}
-}

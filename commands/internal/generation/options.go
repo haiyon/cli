@@ -59,6 +59,7 @@ func AddFlags(cmd *cobra.Command, cfg FlagConfig) {
 	}
 
 	cmd.Flags().Bool("dry-run", false, "print the generation plan without writing files")
+	cmd.Flags().Bool("skip-post", false, "skip post-generation go mod tidy and code generation")
 	cmd.Flags().String("output", OutputText, "output format: text or json")
 }
 
@@ -138,6 +139,9 @@ func ReadFlags(cmd *cobra.Command, opts *generator.Options, cfg FlagConfig) (str
 		}
 	}
 	if opts.DryRun, err = cmd.Flags().GetBool("dry-run"); err != nil {
+		return "", err
+	}
+	if opts.SkipPost, err = cmd.Flags().GetBool("skip-post"); err != nil {
 		return "", err
 	}
 

@@ -138,13 +138,8 @@ auth:
 
 {{- if .WithTracing }}
 
-observes:
-  # OpenTelemetry tracing
-  tracer:
-    endpoint: localhost:4317  # OTLP gRPC endpoint
-  # Sentry error tracking (optional)
-  # sentry:
-  #   endpoint: https://your-sentry-dsn@sentry.io/project-id
+tracing:
+  endpoint: localhost:4317  # OTLP gRPC endpoint
 {{- end }}
 
 logger:

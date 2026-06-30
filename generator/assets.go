@@ -25,6 +25,9 @@ func buildStandaloneRenderPlan(data *templates.Data) (*renderPlan, error) {
 		directories = append(directories, "data/ent", "data/schema")
 	}
 	directories = append(directories, "data/migrates")
+	if usesStorage(data) {
+		directories = append(directories, "features")
+	}
 	if data.WithTest {
 		directories = append(directories, "tests")
 	}
@@ -60,14 +63,16 @@ func buildStandaloneRenderPlan(data *templates.Data) (*renderPlan, error) {
 	if err := renderFile("server.go", "internal/server/server.go", registry.RenderServer); err != nil {
 		return nil, err
 	}
-	if err := renderFile("exts.go", "internal/server/exts.go", registry.RenderServerExts); err != nil {
-		return nil, err
-	}
 	if err := renderFile("http.go", "internal/server/http.go", registry.RenderHTTP); err != nil {
 		return nil, err
 	}
 	if err := renderFile("rest.go", "internal/server/rest.go", registry.RenderRest); err != nil {
 		return nil, err
+	}
+	if usesStorage(data) {
+		if err := renderFile("storage feature", "features/storage.go", registry.RenderStorageFeature); err != nil {
+			return nil, err
+		}
 	}
 
 	if data.WithGRPC {
@@ -145,6 +150,10 @@ func buildStandaloneRenderPlan(data *templates.Data) (*renderPlan, error) {
 	}
 
 	return plan, nil
+}
+
+func usesStorage(data *templates.Data) bool {
+	return data.UseS3Storage || data.UseMinio || data.UseAliyun
 }
 
 // getDesc returns the description of the generated component

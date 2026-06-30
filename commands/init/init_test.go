@@ -17,7 +17,7 @@ func TestNewCommand_MetadataAndFlags(t *testing.T) {
 		"path", "module", "use-mongo", "use-ent", "use-gorm", "db",
 		"use-redis", "use-elastic", "use-opensearch", "use-meilisearch",
 		"use-kafka", "use-rabbitmq", "use-s3", "use-minio", "use-aliyun",
-		"type", "with-grpc", "with-tracing", "with-test", "dry-run", "output",
+		"type", "with-grpc", "with-tracing", "with-test", "dry-run", "skip-post", "output",
 	}
 
 	for _, name := range requiredFlags {

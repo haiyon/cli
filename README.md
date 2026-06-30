@@ -42,6 +42,11 @@ nco --help
 `nco init` creates a standalone service or a modular product backend. `nco create`
 adds an extension module to an existing project. Migration and schema commands require Atlas.
 
+Generated projects require only the ncore modules selected by flags. `--with-tracing` adds
+`github.com/ncobase/ncore/logging/tracing` and a top-level `tracing:` config section. Storage flags
+add `github.com/ncobase/ncore/oss`, `github.com/ncobase/ncore/ctxutil/storage`, and the selected
+provider module such as `github.com/ncobase/ncore/oss/s3`.
+
 ## `nco init`
 
 Create an application. The default type is `service`; use `--type modular` for a
@@ -76,6 +81,7 @@ nco init product --type modular --db postgres --use-redis --use-meilisearch --wi
 | `-p, --path` | Output path |
 | `-m, --module` | Go module name |
 | `--dry-run` | Print the generation plan without writing files |
+| `--skip-post` | Skip post-generation `go mod tidy` and code generation |
 | `--output` | Output format: `text`, `json` |
 
 ### Examples
@@ -120,6 +126,7 @@ nco create core auth --use-ent --with-test
 | `-m, --module` | Go module name |
 | `--group` | Optional domain group name |
 | `--dry-run` | Print the generation plan without writing files |
+| `--skip-post` | Skip post-generation `go mod tidy` and code generation |
 | `--output` | Output format: `text`, `json` |
 
 ### Examples

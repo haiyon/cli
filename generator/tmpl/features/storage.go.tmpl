@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ncobase/ncore/config"
+	ncorestorage "github.com/ncobase/ncore/ctxutil/storage"
 	"github.com/ncobase/ncore/oss"
 )
 
@@ -202,9 +204,9 @@ type OSSStorageProvider struct {
 	storage oss.Interface
 }
 
-// NewOSSStorageProvider creates an object storage provider from ncore/oss config.
-func NewOSSStorageProvider(cfg *oss.Config) (*OSSStorageProvider, error) {
-	storage, err := oss.NewStorage(cfg)
+// NewOSSStorageProvider creates an object storage provider from application storage config.
+func NewOSSStorageProvider(cfg *config.Storage) (*OSSStorageProvider, error) {
+	storage, err := oss.NewStorage(ncorestorage.ToOSSConfig(cfg))
 	if err != nil {
 		return nil, err
 	}

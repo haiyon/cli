@@ -83,8 +83,13 @@ func initExtensionManager(ctx context.Context, conf *config.Config) (*extm.Manag
 `)
 }
 
-// ServerHTTPTemplate generates the http.go file
-func ServerHTTPTemplate(packagePath string) string {
+// ServerHTTPTemplate generates the http.go file.
+func ServerHTTPTemplate(packagePath string, withTracing bool) string {
+	traceMiddleware := ""
+	if withTracing {
+		traceMiddleware = "\n\t\t\tmiddleware.Trace,"
+	}
+
 	return fmt.Sprintf(`package server
 
 import (
@@ -124,6 +129,7 @@ func newHTTPHandler(conf *config.Config, em ext.ManagerInterface) (http.Handler,
 			middleware.InputValidation(nil),
 			middleware.InputSanitization(nil),
 			middleware.ClientInfo,
+%s
 			middleware.Logger,
 		},
 	}
@@ -316,7 +322,7 @@ func validateGinMode(conf *config.Config) string {
 		return gin.DebugMode
 	}
 }
-`, packagePath)
+`, packagePath, traceMiddleware)
 }
 
 // ServerExtsTemplate generates the exts.go file

@@ -2,7 +2,12 @@ package templates
 
 import "fmt"
 
-func ModularServerHTTPTemplate(packagePath string) string {
+func ModularServerHTTPTemplate(packagePath string, withTracing bool) string {
+	traceMiddleware := ""
+	if withTracing {
+		traceMiddleware = "\n\t\t\tmiddleware.Trace,"
+	}
+
 	return fmt.Sprintf(`package server
 
 import (
@@ -41,6 +46,7 @@ func newHTTPHandler(conf *config.Config, em ext.ManagerInterface) (http.Handler,
 			middleware.InputValidation(nil),
 			middleware.InputSanitization(nil),
 			middleware.ClientInfo,
+%s
 			middleware.Logger,
 		},
 	}
@@ -250,7 +256,7 @@ func validateGinMode(conf *config.Config) string {
 		return gin.DebugMode
 	}
 }
-`, packagePath, packagePath)
+`, packagePath, packagePath, traceMiddleware)
 }
 
 func ModularReadmeTemplate() string {
