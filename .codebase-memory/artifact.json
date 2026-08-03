@@ -1,0 +1,11 @@
+{
+    "schema_version": 2,
+    "commit": "64fcdb5ee1f8e14738f61ffce86c4c54af833494",
+    "indexed_at": "2026-08-03T09:57:55Z",
+    "project": "ncore-cli",
+    "nodes": 537,
+    "edges": 1519,
+    "original_size": 2883584,
+    "compressed_size": 443814,
+    "compression_level": 3
+}
