@@ -2,6 +2,7 @@ package initcmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -78,6 +79,34 @@ func TestNewCommand_ModularDryRunJSON(t *testing.T) {
 		if !strings.Contains(output.String(), expected) {
 			t.Fatalf("expected output to contain %s, got %q", expected, output.String())
 		}
+	}
+}
+
+func TestNewCommand_InferredJSONSeparatesPromptFromResult(t *testing.T) {
+	project := filepath.Join(t.TempDir(), "project")
+	if err := os.Mkdir(project, 0755); err != nil {
+		t.Fatalf("create project directory: %v", err)
+	}
+	t.Chdir(project)
+
+	cmd := NewCommand()
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+	cmd.SetOut(&stdout)
+	cmd.SetErr(&stderr)
+	cmd.SetIn(strings.NewReader("\n"))
+	cmd.SetArgs([]string{".", "--skip-post", "--output", "json"})
+
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("expected inferred JSON generation to succeed, got error: %v", err)
+	}
+
+	var result map[string]any
+	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
+		t.Fatalf("expected stdout to contain valid JSON, got %q: %v", stdout.String(), err)
+	}
+	if !strings.Contains(stderr.String(), `Use "project"`) {
+		t.Fatalf("expected confirmation prompt on stderr, got %q", stderr.String())
 	}
 }
 

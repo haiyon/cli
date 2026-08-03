@@ -60,7 +60,7 @@ func ConfirmName(cmd *cobra.Command, defaultName, targetDescription string) (str
 		return "", fmt.Errorf("confirmation is required for inferred target %q; rerun with --yes in a non-interactive environment", targetDescription)
 	}
 
-	if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Use %q for %s? [Y/n/name]: ", defaultName, targetDescription); err != nil {
+	if _, err := fmt.Fprintf(cmd.ErrOrStderr(), "Use %q for %s? [Y/n/name]: ", defaultName, targetDescription); err != nil {
 		return "", fmt.Errorf("failed to write confirmation prompt: %w", err)
 	}
 
