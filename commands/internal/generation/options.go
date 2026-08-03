@@ -60,6 +60,7 @@ func AddFlags(cmd *cobra.Command, cfg FlagConfig) {
 
 	cmd.Flags().Bool("dry-run", false, "print the generation plan without writing files")
 	cmd.Flags().Bool("skip-post", false, "skip post-generation go mod tidy and code generation")
+	cmd.Flags().Bool("yes", false, "accept inferred names and targets without confirmation")
 	cmd.Flags().String("output", OutputText, "output format: text or json")
 }
 
@@ -154,6 +155,11 @@ func ReadFlags(cmd *cobra.Command, opts *generator.Options, cfg FlagConfig) (str
 	}
 
 	return output, nil
+}
+
+// Confirmed reports whether the command should skip interactive confirmation.
+func Confirmed(cmd *cobra.Command) (bool, error) {
+	return cmd.Flags().GetBool("yes")
 }
 
 // WriteResult writes a generation result in the requested format.

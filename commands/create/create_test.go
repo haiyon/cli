@@ -63,7 +63,7 @@ func TestNewCommand_HasExpectedSubcommandsAndFlags(t *testing.T) {
 		"use-redis", "use-elastic", "use-opensearch", "use-meilisearch",
 		"use-kafka", "use-rabbitmq", "use-s3", "use-minio", "use-aliyun",
 		"with-grpc", "with-tracing", "with-test", "with-cmd", "group",
-		"dry-run", "skip-post", "output",
+		"dry-run", "skip-post", "yes", "output",
 	}
 
 	for _, flagName := range requiredFlags {
@@ -80,7 +80,7 @@ func TestCreateSubcommandsHaveGenerationFlags(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to find %s subcommand: %v", name, err)
 		}
-		for _, flagName := range []string{"path", "module", "with-cmd", "group", "dry-run", "skip-post", "output"} {
+		for _, flagName := range []string{"path", "module", "with-cmd", "group", "dry-run", "skip-post", "yes", "output"} {
 			if sub.Flags().Lookup(flagName) == nil {
 				t.Fatalf("expected %s subcommand to include flag %q", name, flagName)
 			}
@@ -102,20 +102,20 @@ func TestCreateKnownTypeWithSingleArgumentShowsHelp(t *testing.T) {
 	}
 }
 
-func TestCreateNoArgsShowsHelp(t *testing.T) {
+func TestCreateNoArgsUsesCurrentDirectoryInDryRun(t *testing.T) {
 	cmd := NewCommand()
 	var output bytes.Buffer
 	cmd.SetOut(&output)
-	cmd.SetArgs([]string{})
+	cmd.SetArgs([]string{"--dry-run"})
 
 	if err := cmd.Execute(); err != nil {
-		t.Fatalf("expected create help flow to succeed, got error: %v", err)
+		t.Fatalf("expected create dry-run flow to succeed, got error: %v", err)
 	}
-	if !strings.Contains(output.String(), "Usage:") || !strings.Contains(output.String(), "nco create core auth") {
-		t.Fatalf("expected create help output, got %q", output.String())
+	if !strings.Contains(output.String(), "Dry run complete") || !strings.Contains(output.String(), "Module:") {
+		t.Fatalf("expected current-directory dry-run output, got %q", output.String())
 	}
-	if strings.Contains(output.String(), "accepts") {
-		t.Fatalf("expected create help instead of raw arg error, got %q", output.String())
+	if strings.Contains(output.String(), "Use \"create") {
+		t.Fatalf("expected generation output instead of help, got %q", output.String())
 	}
 }
 
@@ -132,20 +132,20 @@ func TestCreateTooManyArgsReturnsFriendlyError(t *testing.T) {
 	}
 }
 
-func TestCreateTypedCommandNoArgsShowsHelp(t *testing.T) {
+func TestCreateTypedCommandNoArgsUsesCurrentDirectoryInDryRun(t *testing.T) {
 	cmd := NewCommand()
 	var output bytes.Buffer
 	cmd.SetOut(&output)
-	cmd.SetArgs([]string{"core"})
+	cmd.SetArgs([]string{"core", "--dry-run"})
 
 	if err := cmd.Execute(); err != nil {
-		t.Fatalf("expected typed create help flow to succeed, got error: %v", err)
+		t.Fatalf("expected typed create dry-run flow to succeed, got error: %v", err)
 	}
-	if !strings.Contains(output.String(), "Usage:") || !strings.Contains(output.String(), "core [name]") {
-		t.Fatalf("expected typed create help output, got %q", output.String())
+	if !strings.Contains(output.String(), "Dry run complete") || !strings.Contains(output.String(), "Target:") {
+		t.Fatalf("expected typed create dry-run output, got %q", output.String())
 	}
-	if strings.Contains(output.String(), "accepts") {
-		t.Fatalf("expected typed create help instead of raw arg error, got %q", output.String())
+	if strings.Contains(output.String(), "Use \"create") {
+		t.Fatalf("expected generation output instead of help, got %q", output.String())
 	}
 }
 
@@ -165,7 +165,7 @@ func TestCreateTypedCommandTooManyArgsReturnsFriendlyError(t *testing.T) {
 func TestCreateDirectGeneration(t *testing.T) {
 	tmpDir := t.TempDir()
 	cmd := NewCommand()
-	cmd.SetArgs([]string{"sampleext", "--path", tmpDir})
+	cmd.SetArgs([]string{"sampleext", "--path", tmpDir, "--skip-post"})
 
 	if err := captureOutput(t, cmd.Execute); err != nil {
 		t.Fatalf("direct create command failed: %v", err)
@@ -189,7 +189,7 @@ func TestCreateDirectGeneration(t *testing.T) {
 func TestCreateCustomDirectoryGeneration(t *testing.T) {
 	tmpDir := t.TempDir()
 	cmd := NewCommand()
-	cmd.SetArgs([]string{"customdir", "sampleext", "--path", tmpDir, "--with-test"})
+	cmd.SetArgs([]string{"customdir", "sampleext", "--path", tmpDir, "--with-test", "--skip-post"})
 
 	if err := captureOutput(t, cmd.Execute); err != nil {
 		t.Fatalf("custom create command failed: %v", err)
@@ -213,7 +213,7 @@ func TestCreateCustomDirectoryGeneration(t *testing.T) {
 func TestCreateBizGeneration(t *testing.T) {
 	tmpDir := t.TempDir()
 	cmd := NewCommand()
-	cmd.SetArgs([]string{"biz", "orders", "--path", tmpDir, "--with-test"})
+	cmd.SetArgs([]string{"biz", "orders", "--path", tmpDir, "--with-test", "--skip-post"})
 
 	if err := captureOutput(t, cmd.Execute); err != nil {
 		t.Fatalf("biz create command failed: %v", err)
@@ -232,6 +232,58 @@ func TestCreateBizGeneration(t *testing.T) {
 		if _, err := os.Stat(file); err != nil {
 			t.Fatalf("expected generated file %q, got error: %v", file, err)
 		}
+	}
+}
+
+func TestCreateCurrentDirectoryMarkerUsesDirectoryName(t *testing.T) {
+	root := t.TempDir()
+	project := filepath.Join(root, "project")
+	if err := os.Mkdir(project, 0755); err != nil {
+		t.Fatalf("create project directory: %v", err)
+	}
+	t.Chdir(project)
+
+	cmd := NewCommand()
+	cmd.SetArgs([]string{"core", ".", "--yes", "--skip-post"})
+	if err := captureOutput(t, cmd.Execute); err != nil {
+		t.Fatalf("current-directory extension generation failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(project, "core", "project", "project.go")); err != nil {
+		t.Fatalf("expected extension generated from directory name: %v", err)
+	}
+}
+
+func TestCreateCurrentDirectoryConflictsAreRejected(t *testing.T) {
+	project := filepath.Join(t.TempDir(), "project")
+	if err := os.Mkdir(project, 0755); err != nil {
+		t.Fatalf("create project directory: %v", err)
+	}
+	t.Chdir(project)
+	existingPath := filepath.Join("core", filepath.Base(project), filepath.Base(project)+".go")
+	if err := os.MkdirAll(filepath.Dir(existingPath), 0755); err != nil {
+		t.Fatalf("create extension directory: %v", err)
+	}
+	existing := []byte("preserve this extension")
+	if err := os.WriteFile(existingPath, existing, 0644); err != nil {
+		t.Fatalf("create existing extension: %v", err)
+	}
+
+	cmd := NewCommand()
+	cmd.SetArgs([]string{"core", ".", "--yes", "--skip-post"})
+	err := captureOutput(t, cmd.Execute)
+	if err == nil {
+		t.Fatal("expected extension generation to reject existing files")
+	}
+	basePath := filepath.Join(project, "core", filepath.Base(project))
+	if !strings.Contains(err.Error(), basePath) {
+		t.Fatalf("expected conflict to identify %s, got: %v", basePath, err)
+	}
+	content, readErr := os.ReadFile(existingPath)
+	if readErr != nil {
+		t.Fatalf("read existing extension: %v", readErr)
+	}
+	if string(content) != string(existing) {
+		t.Fatalf("existing extension was modified: %q", content)
 	}
 }
 

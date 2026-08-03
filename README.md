@@ -15,6 +15,9 @@ go install github.com/ncobase/cli/cmd/nco@latest
 nco -v
 ```
 
+The equivalent `ncore` executable is available when installed from
+`github.com/ncobase/cli/cmd/ncore@latest`.
+
 Ensure `$(go env GOPATH)/bin` or `GOBIN` is available in `PATH`.
 
 ## Build From Source
@@ -29,8 +32,8 @@ make build
 ## Commands
 
 ```bash
-nco init <name> [flags]
-nco create [type] <name> [flags]
+nco init [name|path] [flags]
+nco create [type|name] [name|.] [flags]
 nco migrate <command>
 nco schema <command>
 nco -v
@@ -39,8 +42,11 @@ nco -h
 nco --help
 ```
 
-`nco init` creates a standalone service or a modular product backend. `nco create`
-adds an extension module to an existing project. Migration and schema commands require Atlas.
+`nco init` creates a standalone service or a modular product backend. With no name,
+or with `.`, it derives the project name from the current directory and initializes
+that directory in place. `nco create` adds an extension module to an existing project;
+its no-name and `.` forms derive the extension name from the current directory.
+Migration and schema commands require Atlas.
 
 Generated projects require only the ncore modules selected by flags. `--with-tracing` adds
 `github.com/ncobase/ncore/logging/tracing` and a top-level `tracing:` config section. Storage flags
@@ -55,6 +61,8 @@ product backend with `core`, `biz`, `plugin`, and `internal/server` structure.
 ```bash
 nco init myapp --db postgres --use-ent --use-redis --with-test
 nco init product --type modular --db postgres --use-redis --use-meilisearch --with-test
+nco init . --yes
+nco init --dry-run
 ```
 
 ### Flags
@@ -82,6 +90,7 @@ nco init product --type modular --db postgres --use-redis --use-meilisearch --wi
 | `-m, --module` | Go module name |
 | `--dry-run` | Print the generation plan without writing files |
 | `--skip-post` | Skip post-generation `go mod tidy` and code generation |
+| `--yes` | Accept inferred names and targets without confirmation |
 | `--output` | Output format: `text`, `json` |
 
 ### Examples
@@ -100,6 +109,8 @@ Create an extension module.
 
 ```bash
 nco create core auth --use-ent --with-test
+nco create core . --yes
+nco create . --dry-run
 ```
 
 ### Extension Types
@@ -127,6 +138,7 @@ nco create core auth --use-ent --with-test
 | `--group` | Optional domain group name |
 | `--dry-run` | Print the generation plan without writing files |
 | `--skip-post` | Skip post-generation `go mod tidy` and code generation |
+| `--yes` | Accept an inferred extension name without confirmation |
 | `--output` | Output format: `text`, `json` |
 
 ### Examples

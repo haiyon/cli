@@ -3,7 +3,7 @@
 dist/
 build/
 bin/
-ncore
+/ncore
 /nco
 nco-app*
 test-app/

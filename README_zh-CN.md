@@ -14,6 +14,8 @@ go install github.com/ncobase/cli/cmd/nco@latest
 nco -v
 ```
 
+也可以从 `github.com/ncobase/cli/cmd/ncore@latest` 安装等价的 `ncore` 命令。
+
 请确保 `$(go env GOPATH)/bin` 或 `GOBIN` 已加入 `PATH`。
 
 ## 源码构建
@@ -28,8 +30,8 @@ make build
 ## 命令
 
 ```bash
-nco init <名称> [参数]
-nco create [类型] <名称> [参数]
+nco init [名称|路径] [参数]
+nco create [类型|名称] [名称|.] [参数]
 nco migrate <命令>
 nco schema <命令>
 nco -v
@@ -38,8 +40,9 @@ nco -h
 nco --help
 ```
 
-`nco init` 创建独立服务或模块化产品后端。`nco create` 为现有项目创建扩展模块。
-迁移和 schema 命令依赖 Atlas。
+`nco init` 创建独立服务或模块化产品后端。不提供名称或使用 `.` 时，会从当前目录
+推导项目名称并在当前目录原地初始化。`nco create` 为现有项目创建扩展模块；不提供
+扩展名称或使用 `.` 时，会从当前目录推导扩展名称。迁移和 schema 命令依赖 Atlas。
 
 生成项目只包含参数选择的 ncore 模块。`--with-tracing` 会加入
 `github.com/ncobase/ncore/logging/tracing` 并生成顶层 `tracing:` 配置。存储参数会加入
@@ -54,6 +57,8 @@ nco --help
 ```bash
 nco init myapp --db postgres --use-ent --use-redis --with-test
 nco init product --type modular --db postgres --use-redis --use-meilisearch --with-test
+nco init . --yes
+nco init --dry-run
 ```
 
 ### 参数
@@ -81,6 +86,7 @@ nco init product --type modular --db postgres --use-redis --use-meilisearch --wi
 | `-m, --module` | Go 模块名 |
 | `--dry-run` | 只输出生成计划，不写入文件 |
 | `--skip-post` | 跳过生成后的 `go mod tidy` 和代码生成 |
+| `--yes` | 确认自动推导的名称和目标，不显示交互确认 |
 | `--output` | 输出格式：`text`、`json` |
 
 ### 示例
@@ -99,6 +105,8 @@ nco init analytics --db mongodb --use-mongo
 
 ```bash
 nco create core auth --use-ent --with-test
+nco create core . --yes
+nco create . --dry-run
 ```
 
 ### 扩展类型
@@ -126,6 +134,7 @@ nco create core auth --use-ent --with-test
 | `--group` | 可选领域分组 |
 | `--dry-run` | 只输出生成计划，不写入文件 |
 | `--skip-post` | 跳过生成后的 `go mod tidy` 和代码生成 |
+| `--yes` | 确认自动推导的扩展名称，不显示交互确认 |
 | `--output` | 输出格式：`text`、`json` |
 
 ### 示例

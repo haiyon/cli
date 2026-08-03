@@ -18,13 +18,16 @@ var knownTypes = map[string]string{
 
 func NewCommand() *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "create [extension type or custom directory] name",
+		Use:     "create [extension type or name] [name|.]",
 		Aliases: []string{"gen", "generate"},
 		Short:   "Create new extension components",
 		Long: `Create new extensions within an existing ncobase project.
 
 Examples:
+  nco create
+  nco create . --yes
   nco create core auth
+  nco create core . --yes
   nco create biz crm
   nco create plugin payment`,
 		Args: func(cmd *cobra.Command, args []string) error {
@@ -34,35 +37,56 @@ Examples:
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				return cmd.Help()
-			}
-
-			var dir, name string
-			opts := generator.DefaultOptions()
 			if len(args) == 1 {
-				firstArg := strings.ToLower(args[0])
-				if _, ok := knownTypes[firstArg]; ok {
-					cmd.Help()
-					return nil
-				}
-				name = args[0]
-				opts.Type = "direct"
-			} else {
-				dir = args[0]
-				name = args[1]
-				if extType, ok := knownTypes[strings.ToLower(dir)]; ok {
-					opts.Type = extType
-				} else {
-					opts.Type = "custom"
-					opts.CustomDir = dir
+				if _, ok := knownTypes[strings.ToLower(args[0])]; ok {
+					return cmd.Help()
 				}
 			}
 
-			opts.Name = name
+			opts := generator.DefaultOptions()
+			inferred := len(args) == 0
+			var err error
+			switch len(args) {
+			case 0:
+				opts.Type = "direct"
+				opts.Name, err = generation.DirectoryName()
+			case 1:
+				opts.Type = "direct"
+				if generation.IsPathArgument(args[0]) {
+					opts.Name, err = generation.PathName(args[0])
+					inferred = true
+				} else {
+					opts.Name = args[0]
+				}
+			default:
+				opts.Type = resolveType(args[0])
+				if opts.Type == "custom" {
+					opts.CustomDir = args[0]
+				}
+				if generation.IsPathArgument(args[1]) {
+					opts.Name, err = generation.PathName(args[1])
+					inferred = true
+				} else {
+					opts.Name = args[1]
+				}
+			}
+			if err != nil {
+				return err
+			}
+
 			output, err := generation.ReadFlags(cmd, opts, generation.FlagConfig{Path: true, WithCmd: true, Group: true})
 			if err != nil {
 				return err
+			}
+			confirmed, err := generation.Confirmed(cmd)
+			if err != nil {
+				return err
+			}
+			if inferred && !opts.DryRun && !confirmed {
+				opts.Name, err = generation.ConfirmName(cmd, opts.Name, opts.OutputPath)
+				if err != nil {
+					return err
+				}
 			}
 
 			result, err := generator.Generate(opts)
@@ -85,7 +109,7 @@ Examples:
 
 func newTypedCommand(extType string, aliases []string, short string) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     extType + " [name]",
+		Use:     extType + " [name|.]",
 		Aliases: aliases,
 		Short:   short,
 		Args: func(cmd *cobra.Command, args []string) error {
@@ -95,17 +119,35 @@ func newTypedCommand(extType string, aliases []string, short string) *cobra.Comm
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) == 0 {
-				return cmd.Help()
-			}
-
 			opts := generator.DefaultOptions()
-			opts.Name = args[0]
 			opts.Type = extType
+			inferred := len(args) == 0
+			var err error
+			if len(args) == 0 {
+				opts.Name, err = generation.DirectoryName()
+			} else if generation.IsPathArgument(args[0]) {
+				opts.Name, err = generation.PathName(args[0])
+				inferred = true
+			} else {
+				opts.Name = args[0]
+			}
+			if err != nil {
+				return err
+			}
 
 			output, err := generation.ReadFlags(cmd, opts, generation.FlagConfig{Path: true, WithCmd: true, Group: true})
 			if err != nil {
 				return err
+			}
+			confirmed, err := generation.Confirmed(cmd)
+			if err != nil {
+				return err
+			}
+			if inferred && !opts.DryRun && !confirmed {
+				opts.Name, err = generation.ConfirmName(cmd, opts.Name, opts.OutputPath)
+				if err != nil {
+					return err
+				}
 			}
 
 			result, err := generator.Generate(opts)
@@ -118,4 +160,11 @@ func newTypedCommand(extType string, aliases []string, short string) *cobra.Comm
 
 	generation.AddFlags(cmd, generation.FlagConfig{Path: true, WithCmd: true, Group: true})
 	return cmd
+}
+
+func resolveType(value string) string {
+	if extType, ok := knownTypes[strings.ToLower(value)]; ok {
+		return extType
+	}
+	return "custom"
 }

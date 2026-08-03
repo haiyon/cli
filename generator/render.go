@@ -63,8 +63,18 @@ func writeRenderPlan(basePath string, plan *renderPlan) error {
 		if err := os.MkdirAll(filepath.Dir(fullPath), 0755); err != nil {
 			return fmt.Errorf("failed to create directory for %s: %v", filePath, err)
 		}
-		if err := os.WriteFile(fullPath, []byte(plan.files[filePath]), 0644); err != nil {
+		file, err := os.OpenFile(fullPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
+		if err != nil {
+			return fmt.Errorf("failed to create file %s: %v", filePath, err)
+		}
+		if _, err := file.Write([]byte(plan.files[filePath])); err != nil {
+			_ = file.Close()
+			_ = os.Remove(fullPath)
 			return fmt.Errorf("failed to write file %s: %v", filePath, err)
+		}
+		if err := file.Close(); err != nil {
+			_ = os.Remove(fullPath)
+			return fmt.Errorf("failed to close file %s: %v", filePath, err)
 		}
 	}
 

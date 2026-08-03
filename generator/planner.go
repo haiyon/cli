@@ -87,6 +87,7 @@ func buildPlan(opts *Options, data *templates.Data, basePath string, render *ren
 		PackagePath:  data.PackagePath,
 		Description:  getDesc(data),
 		Standalone:   opts.Standalone,
+		InPlace:      opts.InPlace,
 		WithCmd:      opts.WithCmd || opts.Standalone,
 		WithTest:     opts.WithTest,
 		WithGRPC:     opts.WithGRPC,

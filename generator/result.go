@@ -47,6 +47,7 @@ type Plan struct {
 	PackagePath        string              `json:"package_path"`
 	Description        string              `json:"description"`
 	Standalone         bool                `json:"standalone"`
+	InPlace            bool                `json:"in_place"`
 	WithCmd            bool                `json:"with_cmd"`
 	WithTest           bool                `json:"with_test"`
 	WithGRPC           bool                `json:"with_grpc"`

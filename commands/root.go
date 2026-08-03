@@ -61,3 +61,11 @@ func NewRootCmd() *cobra.Command {
 
 	return rootCmd
 }
+
+// Execute runs the CLI and exits with a non-zero status on command failure.
+func Execute() {
+	if err := NewRootCmd().Execute(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

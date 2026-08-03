@@ -1,6 +1,7 @@
 .PHONY: build install clean test run help
 
 BINARY_NAME=nco
+ALIAS_BINARY_NAME=ncore
 BUILD_DIR=bin
 VERSION=$(shell git describe --tags --match "v*" --always 2>/dev/null || echo "unknown")
 REVISION=$(shell git rev-parse --short HEAD 2>/dev/null || echo "unknown")
@@ -20,10 +21,12 @@ build: ## Build the CLI binary
 	@echo "Building $(BINARY_NAME)..."
 	@mkdir -p $(BUILD_DIR)
 	go build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME) ./cmd/nco
+	cp $(BUILD_DIR)/$(BINARY_NAME) $(BUILD_DIR)/$(ALIAS_BINARY_NAME)
 
 install: ## Install the CLI binary to GOPATH/bin
 	@echo "Installing $(BINARY_NAME)..."
 	go install $(GOFLAGS) ./cmd/nco
+	go install $(GOFLAGS) ./cmd/ncore
 
 clean: ## Clean build artifacts
 	@echo "Cleaning..."
@@ -42,9 +45,13 @@ build-all: ## Build for multiple platforms
 	@echo "Building for multiple platforms..."
 	@mkdir -p $(BUILD_DIR)
 	GOOS=linux GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-linux-amd64 ./cmd/nco
+	GOOS=linux GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(ALIAS_BINARY_NAME)-linux-amd64 ./cmd/ncore
 	GOOS=darwin GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-darwin-amd64 ./cmd/nco
+	GOOS=darwin GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(ALIAS_BINARY_NAME)-darwin-amd64 ./cmd/ncore
 	GOOS=darwin GOARCH=arm64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-darwin-arm64 ./cmd/nco
+	GOOS=darwin GOARCH=arm64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(ALIAS_BINARY_NAME)-darwin-arm64 ./cmd/ncore
 	GOOS=windows GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(BINARY_NAME)-windows-amd64.exe ./cmd/nco
+	GOOS=windows GOARCH=amd64 go build $(GOFLAGS) -o $(BUILD_DIR)/$(ALIAS_BINARY_NAME)-windows-amd64.exe ./cmd/ncore
 
 deps: ## Download dependencies
 	@echo "Downloading dependencies..."

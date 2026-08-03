@@ -40,6 +40,13 @@ func resolveOutputPath(opts *Options) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("failed to resolve output path %q: %v", opts.OutputPath, err)
 	}
+	if info, statErr := os.Stat(outputPath); statErr == nil {
+		if opts.InPlace && !info.IsDir() {
+			return "", fmt.Errorf("in-place generation target %q is not a directory", outputPath)
+		}
+	} else if !os.IsNotExist(statErr) {
+		return "", fmt.Errorf("failed to inspect output path %q: %v", outputPath, statErr)
+	}
 	return outputPath, nil
 }
 
@@ -72,6 +79,9 @@ func resolveModuleName(opts *Options, outputPath string) string {
 
 // getBasePath returns the base path for generation
 func getBasePath(opts *Options, outputPath string) string {
+	if opts.InPlace {
+		return outputPath
+	}
 	if opts.Standalone {
 		return filepath.Join(outputPath, opts.Name)
 	}

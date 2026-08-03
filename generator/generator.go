@@ -3,6 +3,8 @@ package generator
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/ncobase/cli/generator/templates"
@@ -28,6 +30,7 @@ type Options struct {
 	WithTracing bool
 	Group       string
 	Standalone  bool
+	InPlace     bool
 	DryRun      bool
 	SkipPost    bool
 
@@ -137,7 +140,20 @@ func prepareGeneration(opts *Options) (*Plan, *renderPlan, error) {
 	}
 
 	plan := buildPlan(opts, data, basePath, render)
-	if utils.PathExists(basePath) {
+	if opts.InPlace {
+		if info, err := os.Stat(basePath); err == nil {
+			if !info.IsDir() {
+				plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("target %q is not a directory", basePath))
+			}
+		} else if !os.IsNotExist(err) {
+			plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("cannot inspect target %q: %v", basePath, err))
+		}
+		for _, filePath := range render.fileList() {
+			if utils.FileExists(filepath.Join(basePath, filePath)) {
+				plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("file %q already exists", filepath.Join(basePath, filePath)))
+			}
+		}
+	} else if utils.PathExists(basePath) {
 		plan.Conflicts = append(plan.Conflicts, fmt.Sprintf("directory %q already exists", basePath))
 	}
 
